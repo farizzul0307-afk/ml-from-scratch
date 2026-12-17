@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ML from scratch: see how models draw decision boundaries</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mut:#5b6573;--line:#e1e5ea;--a:#2a6fdb;--b:#e0813b}
+@media(prefers-color-scheme:dark){:root{--bg:#10141a;--card:#181e27;--ink:#e8ecf1;--mut:#9aa6b5;--line:#2a3340;--a:#6aa3ff;--b:#f0a05f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main,footer{max-width:1040px;margin:auto;padding:0 20px}header{padding-top:26px}h1{margin:0 0 4px;font-size:1.65rem}header p{margin:0;color:var(--mut)}
+.row{display:grid;grid-template-columns:minmax(300px,520px) 1fr;gap:16px;margin:16px 0}@media(max-width:800px){.row{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+canvas{width:100%;aspect-ratio:1;border-radius:10px;border:1px solid var(--line);display:block;cursor:crosshair;background:var(--card)}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 3px}select,input[type=range]{width:100%;font:inherit}select{padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.big{font-size:1.6rem;font-weight:700}.mut{color:var(--mut);font-size:.9rem}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut)}
+.take{border-left:4px solid var(--b);padding:6px 12px;background:color-mix(in srgb,var(--b) 8%,transparent);margin-top:10px}
+footer{color:var(--mut);font-size:.82rem;padding-bottom:30px}
+</style></head><body>
+<header><h1>ML from scratch</h1><p>Eight classic algorithms written in plain NumPy and checked against scikit-learn. This page runs small JavaScript versions of five of them so you can see how each one draws its boundary.</p></header>
+<main>
+<div class="row">
+ <div><canvas id="cv" width="520" height="520"></canvas><p class="mut" style="margin:6px 0 0">Click to add a point (blue). Shift-click adds orange. Points not used in training are shown with a white ring.</p></div>
+ <div>
+  <div class="card"><label>Dataset</label><select id="ds"><option value="moons">Two moons</option><option value="circles">Circles</option><option value="xor">XOR</option><option value="blobs">Two blobs (easy)</option></select>
+  <label>Model</label><select id="md"><option value="knn">k-nearest neighbours</option><option value="log">Logistic regression</option><option value="tree">Decision tree</option><option value="forest">Random forest</option><option value="nb">Gaussian naive Bayes</option></select>
+  <label id="plab">k = 5</label><input type="range" id="par" min="1" max="15" value="5">
+  <label>Noise</label><input type="range" id="noise" min="0" max="40" value="12"><p style="margin:10px 0 0"><button id="re">New random data</button><button id="clr">Clear my points</button></p></div>
+  <div class="card"><div class="mut">Accuracy on held-out points</div><div class="big" id="acc">-</div><div class="mut" id="tr">-</div><div class="take" id="note"></div></div>
+ </div>
+</div>
+<div class="card"><h2 style="margin:0 0 6px;font-size:1.1rem">Python results: from scratch vs scikit-learn</h2><p class="mut">Same data, same train/test split. Accuracy on the held-out 30%. Times in seconds (the from-scratch code is slower, as expected).</p><div id="bench" class="mut">Loading results...</div></div>
+<div class="card"><h2 style="margin:0 0 6px;font-size:1.1rem">What is in the Python package</h2><p class="mut" style="margin:0">Linear regression, logistic regression, k-NN, decision tree, random forest, k-means, PCA and Gaussian naive Bayes. Ten tests compare each with scikit-learn. One test found a real bug: the tree would not make a zero-gain split, so it failed on XOR. It is fixed and the test stays.</p></div>
+</main>
+<footer>All data on this page is generated in your browser. The browser models are small teaching versions; the tested implementations are in <code>mlscratch/models.py</code>.</footer>
+<script>
+const $=s=>document.querySelector(s),cv=$("#cv"),c=cv.getContext("2d"),W=520;
+let rnd=(s=>()=>(s=(s*1664525+1013904223)>>>0)/4294967296)(7);
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*Math.PI*rnd());
+let pts=[],mine=[],model=null;
+function make(){const n=$("#noise").value/100,d=$("#ds").value,P=[];
+ for(let i=0;i<200;i++){const y=i%2;let x1,x2;
+  if(d=="moons"){const t=Math.PI*rnd();x1=y?1-Math.cos(t):Math.cos(t);x2=y?0.5-Math.sin(t):Math.sin(t);x1=(x1-0.5)/1.6;x2=x2/1.3}
+  else if(d=="circles"){const t=2*Math.PI*rnd(),r=y?0.35:0.8;x1=r*Math.cos(t);x2=r*Math.sin(t)}
+  else if(d=="xor"){const a=rnd()<.5?-1:1,b=y?a:-a;x1=a*.5;x2=b*.5;x1+=0;}
+  else{x1=(y?.5:-.5);x2=(y?.4:-.4)}
+  P.push({x:x1+gauss()*(d=="xor"||d=="blobs"?n*.9+.04:n*.5),y:x2+gauss()*(d=="xor"||d=="blobs"?n*.9+.04:n*.5),l:y,test:i%5==0})}
+ pts=P;mine=[]}
+const X=p=>(p.x+1.4)/2.8*W,Y=p=>W-(p.y+1.4)/2.8*W,inv=(px,py)=>({x:px/W*2.8-1.4,y:(W-py)/W*2.8-1.4});
+const mean=a=>a.reduce((s,v)=>s+v,0)/Math.max(a.length,1);
+function train(){const tr=pts.concat(mine).filter(p=>!p.test),m=$("#md").value,k=+$("#par").value;
+ if(m=="knn")return q=>{const d=tr.map(p=>[(p.x-q.x)**2+(p.y-q.y)**2,p.l]).sort((a,b)=>a[0]-b[0]).slice(0,k);return d.filter(v=>v[1]).length*2>d.length?1:0};
+ if(m=="log"){let w=[0,0],b=0;const sg=z=>1/(1+Math.exp(-z));for(let e=0;e<600;e++){let g0=0,g1=0,gb=0;tr.forEach(p=>{const r=sg(w[0]*p.x+w[1]*p.y+b)-p.l;g0+=r*p.x;g1+=r*p.y;gb+=r});w[0]-=.8*g0/tr.length;w[1]-=.8*g1/tr.length;b-=.8*gb/tr.length}return q=>w[0]*q.x+w[1]*q.y+b>0?1:0}
+ if(m=="nb"){const st=l=>{const a=tr.filter(p=>p.l==l);const mx=mean(a.map(p=>p.x)),my=mean(a.map(p=>p.y));return{mx,my,vx:mean(a.map(p=>(p.x-mx)**2))+1e-4,vy:mean(a.map(p=>(p.y-my)**2))+1e-4,pr:a.length/tr.length}},s=[st(0),st(1)];
+  const ll=(q,t)=>Math.log(t.pr)-.5*(Math.log(t.vx)+Math.log(t.vy)+(q.x-t.mx)**2/t.vx+(q.y-t.my)**2/t.vy);return q=>ll(q,s[1])>ll(q,s[0])?1:0}
+ const depth=m=="tree"?k:Math.max(3,k);
+ const gini=a=>{const n=a.length,p=a.filter(v=>v.l).length/n;return 2*p*(1-p)};
+ function grow(a,d,feat){const pos=a.filter(v=>v.l).length;if(d>=depth||pos==0||pos==a.length||a.length<4)return{p:pos*2>=a.length?1:0};
+  let best=null,bg=-1;feat.forEach(f=>{const s=[...a].sort((u,v)=>u[f]-v[f]);for(let i=1;i<s.length;i++){if(s[i][f]==s[i-1][f])continue;const L=s.slice(0,i),R=s.slice(i),g=gini(a)-(L.length*gini(L)+R.length*gini(R))/a.length;if(g>bg){bg=g;best={f,t:(s[i][f]+s[i-1][f])/2,L,R}}}});
+  if(!best)return{p:pos*2>=a.length?1:0};return{f:best.f,t:best.t,l:grow(best.L,d+1,feat),r:grow(best.R,d+1,feat)}}
+ const run=(n,q)=>{while(n.f!==undefined)n=q[n.f]<=n.t?n.l:n.r;return n.p};
+ if(m=="tree"){const t=grow(tr,0,["x","y"]);return q=>run(t,q)}
+ const F=[];for(let i=0;i<25;i++){const bs=[];for(let j=0;j<tr.length;j++)bs.push(tr[Math.floor(rnd()*tr.length)]);F.push(grow(bs,0,[rnd()<.5?"x":"y"].concat(rnd()<.35?["x","y"]:[])))}
+ return q=>F.filter(t=>run(t,q)).length*2>F.length?1:0}
+const col=["#2a6fdb","#e0813b"];
+function draw(){model=train();const g=26,s=W/g;c.fillStyle=getComputedStyle(document.body).getPropertyValue("--card").trim()||"#fff";c.fillRect(0,0,W,W);
+ for(let i=0;i<g;i++)for(let j=0;j<g;j++){const q=inv(i*s+s/2,j*s+s/2);c.fillStyle=model(q)?"#e0813b44":"#2a6fdb44";c.fillRect(i*s,j*s,s,s)}
+ pts.concat(mine).forEach(p=>{c.beginPath();c.arc(X(p),Y(p),p.test?5:3.5,0,7);c.fillStyle=col[p.l];c.fill();if(p.test){c.strokeStyle="#fff";c.lineWidth=2;c.stroke()}});
+ const te=pts.filter(p=>p.test),ok=te.filter(p=>model(p)==p.l).length,trn=pts.concat(mine).filter(p=>!p.test),ot=trn.filter(p=>model(p)==p.l).length;
+ $("#acc").textContent=(100*ok/te.length).toFixed(0)+"%";$("#tr").textContent="Training accuracy "+(100*ot/trn.length).toFixed(0)+"% on "+trn.length+" points";
+ const m=$("#md").value,d=$("#ds").value,gap=ot/trn.length-ok/te.length;
+ $("#note").textContent=m=="log"&&d!="blobs"?"Logistic regression draws one straight line, so it cannot separate this shape.":m=="nb"&&d=="xor"?"Naive Bayes treats each class as one blob, so XOR defeats it.":gap>.08?"Training accuracy is well above held-out accuracy: the model is memorising noise (overfitting). Try a smaller k or shallower tree.":"Training and held-out accuracy are close, so the model is generalising.";
+ $("#plab").textContent=m=="knn"?"k = "+$("#par").value:m=="tree"?"max depth = "+$("#par").value:m=="forest"?"max depth = "+Math.max(3,$("#par").value):"(no setting for this model)"}
+function go(){const m=$("#md").value;$("#par").disabled=m=="log"||m=="nb";$("#par").max=m=="knn"?25:12;if(m!="knn"&&+$("#par").value>12)$("#par").value=6;draw()}
+["md","par"].forEach(i=>$("#"+i).oninput=go);$("#ds").onchange=()=>{make();go()};$("#noise").oninput=()=>{make();go()};
+$("#re").onclick=()=>{rnd=(s=>()=>(s=(s*1664525+1013904223)>>>0)/4294967296)(Math.floor(Math.random()*1e9));make();go()};$("#clr").onclick=()=>{mine=[];go()};
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),q=inv((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*W);mine.push({...q,l:e.shiftKey?1:0,test:false});go()};
+make();go();
+fetch("results.json").then(r=>r.json()).then(R=>{let h="<table><tr><th>Dataset</th><th>Model</th><th>Scratch acc</th><th>sklearn acc</th><th>Scratch s</th><th>sklearn s</th></tr>";R.classification.forEach(r=>h+=`<tr><td>${r.dataset}</td><td>${r.model}</td><td>${r.scratch_acc}</td><td>${r.sklearn_acc}</td><td>${r.scratch_s}</td><td>${r.sklearn_s}</td></tr>`);
+ h+=`</table><p class=mut style="margin:8px 0 0">k-means: inertia ${R.kmeans.scratch_inertia} from scratch against ${R.kmeans.sklearn_inertia} in scikit-learn (adjusted Rand index ${R.kmeans.scratch_ari}).</p>`;$("#bench").innerHTML=h}).catch(()=>$("#bench").textContent="Results load when the page is served over http (for example on GitHub Pages).");
+</script></body></html>
