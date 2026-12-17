@@ -1,0 +1,89 @@
+{
+ "classification": [
+  {
+   "dataset": "breast_cancer",
+   "model": "Logistic regression",
+   "scratch_acc": 0.9591,
+   "sklearn_acc": 0.9591,
+   "scratch_s": 0.098,
+   "sklearn_s": 0.004
+  },
+  {
+   "dataset": "breast_cancer",
+   "model": "k-NN (k=5)",
+   "scratch_acc": 0.9474,
+   "sklearn_acc": 0.9474,
+   "scratch_s": 0.0,
+   "sklearn_s": 0.001
+  },
+  {
+   "dataset": "breast_cancer",
+   "model": "Decision tree (depth 5)",
+   "scratch_acc": 0.9181,
+   "sklearn_acc": 0.9123,
+   "scratch_s": 0.221,
+   "sklearn_s": 0.008
+  },
+  {
+   "dataset": "breast_cancer",
+   "model": "Random forest (30 trees)",
+   "scratch_acc": 0.924,
+   "sklearn_acc": 0.9298,
+   "scratch_s": 1.235,
+   "sklearn_s": 0.063
+  },
+  {
+   "dataset": "breast_cancer",
+   "model": "Gaussian naive Bayes",
+   "scratch_acc": 0.9123,
+   "sklearn_acc": 0.9123,
+   "scratch_s": 0.0,
+   "sklearn_s": 0.001
+  },
+  {
+   "dataset": "synthetic_8d",
+   "model": "Logistic regression",
+   "scratch_acc": 0.6822,
+   "sklearn_acc": 0.6822,
+   "scratch_s": 0.016,
+   "sklearn_s": 0.003
+  },
+  {
+   "dataset": "synthetic_8d",
+   "model": "k-NN (k=5)",
+   "scratch_acc": 0.8733,
+   "sklearn_acc": 0.8733,
+   "scratch_s": 0.0,
+   "sklearn_s": 0.002
+  },
+  {
+   "dataset": "synthetic_8d",
+   "model": "Decision tree (depth 5)",
+   "scratch_acc": 0.8022,
+   "sklearn_acc": 0.8,
+   "scratch_s": 0.341,
+   "sklearn_s": 0.006
+  },
+  {
+   "dataset": "synthetic_8d",
+   "model": "Random forest (30 trees)",
+   "scratch_acc": 0.8867,
+   "sklearn_acc": 0.8911,
+   "scratch_s": 2.1,
+   "sklearn_s": 0.073
+  },
+  {
+   "dataset": "synthetic_8d",
+   "model": "Gaussian naive Bayes",
+   "scratch_acc": 0.7244,
+   "sklearn_acc": 0.7244,
+   "scratch_s": 0.0,
+   "sklearn_s": 0.001
+  }
+ ],
+ "kmeans": {
+  "scratch_inertia": 918.91,
+  "sklearn_inertia": 918.91,
+  "scratch_ari": 0.9695
+ }
+}
